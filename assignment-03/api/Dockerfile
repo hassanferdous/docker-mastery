@@ -34,11 +34,11 @@ FROM node:26-alpine AS runtime
 # Install curl for healthcheck
 RUN apk add --no-cache curl
 
-WORKDIR /app
-
 # Set environment variables for production
 ENV NODE_ENV=production
 ENV PORT=8000
+
+WORKDIR /app
 
 # Copy only package files
 COPY package*.json ./

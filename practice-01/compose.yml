@@ -1,0 +1,78 @@
+services:
+    # Backend Service
+    backend:
+        build:
+            context: ./backend
+            dockerfile: Dockerfile
+            target: production
+        env_file:
+            - ./backend/.env
+        healthcheck:
+            test: ['CMD', 'wget', '-qO-', 'http://localhost:8000/api/health']
+            interval: 20s
+            timeout: 10s
+            retries: 3
+            start_period: 60s
+        depends_on:
+            postgres:
+                condition: service_healthy
+        networks:
+            - backend_net
+            - frontend_net
+
+    # Database Service
+    postgres:
+        image: postgres:17
+        env_file:
+            - ./backend/.env
+        volumes:
+            - db_data:/var/lib/postgresql/data
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+                ]
+            interval: 20s
+            timeout: 10s
+            retries: 3
+            start_period: 60s
+        networks:
+            - backend_net
+
+    # Frontend Service
+    frontend:
+        build:
+            context: ./frontend
+            dockerfile: Dockerfile
+        env_file:
+            - ./frontend/.env
+        depends_on:
+            backend:
+                condition: service_healthy
+        networks:
+            - frontend_net
+
+    #NGINX Reverse Proxy
+    nginx:
+        image: nginx:stable
+        ports:
+            - '3000:80'
+        volumes:
+            - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+        depends_on:
+            frontend:
+                condition: service_started
+        networks:
+            - frontend_net
+
+# Networks
+networks:
+    backend_net:
+        driver: bridge
+    frontend_net:
+        driver: bridge
+
+# Volumes
+volumes:
+    db_data:
