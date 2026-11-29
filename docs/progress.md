@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-11-25
+Last updated: 2026-11-29
 
 ## Status
 
@@ -8,6 +8,7 @@ Last updated: 2026-11-25
 | ------------- | ------ | ----- |
 | assignment-01 | Done (with open issues) | Healthcheck broken, see [issues](./issues.md#assignment-01) |
 | assignment-02 | Not in repo | No folder; status unknown |
+| practice-01   | Done | Hardened 2026-11-29: prod-only backend deps, `.env.example`, frontend healthcheck, nginx upgrade headers, README |
 | assignment-03 | Done (with open issues) | Dockerfiles + compose complete (`7489a26`); issues 4 and 6 fixed and verified running 2026-11-25. See [issues](./issues.md#assignment-03) |
 
 ## Log
@@ -18,6 +19,7 @@ Last updated: 2026-11-25
 - `c9becd9`, `e8c67c4` (2026-11-25): assignment-03 api healthcheck + health-gated web `depends_on`, `restart` on web (issue 4); api/web port unified on `8000` (issue 6); `api/index.js` reformatted (tabs, single quotes, no semicolons); tracked `web/.env.example`
 - 2026-11-25: assignment-03 tested by user with `docker compose up --build`: working end to end
 - 2026-11-26: assignment-03 api request logging via `morgan("dev")`, skipping `/health` (uncommitted)
+- 2026-11-29: practice-01 hardening: backend `npm ci --omit=dev`; `backend/.env.example`; frontend `/healthz` + compose healthcheck, nginx waits on healthy frontend+backend, frontend no longer waits on backend; nginx HTTP/1.1 + conditional `Upgrade`/`Connection`; `practice-01/README.md`; untracked `backend/dist`. Verified with `up --build`, curl smoke tests, persistence round-trip, WebSocket header passthrough (uncommitted)
 
 ## Next
 

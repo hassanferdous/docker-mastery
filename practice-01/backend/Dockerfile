@@ -45,8 +45,9 @@ WORKDIR /app
 
 COPY --from=build --chown=node:node /app/package*.json ./
 
+# Runtime deps only; tsc/tsx/@types stay in the build stage
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci
+    npm ci --omit=dev
 
 COPY --from=build --chown=node:node /app/dist ./dist
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repo shape
 
-Docker / Compose learning assignments. Each `assignment-0X/` is fully self-contained (own `compose.yml`, own `package.json`s, own README); there is no root package or shared code. `assignment-02` does not exist. Both assignments publish host port `3000`, so only one can run at a time.
+Docker / Compose learning assignments. Each `assignment-0X/` and `practice-0X/` folder is fully self-contained (own `compose.yml`, own `package.json`s, own README); there is no root package or shared code. `assignment-02` does not exist. assignment-01, assignment-03 and practice-01 all publish host port `3000`, so only one can run at a time. assignment-04 is write-ups only.
 
 `docs/issues.md` (known bugs, per assignment) and `docs/progress.md` (status + log) are maintained by hand. Update them when fixing an issue or finishing work.
 
@@ -38,6 +38,8 @@ There are no tests in the repo.
 - Postgres data is bind-mounted at `assignment-03/postgres_data/` (gitignored). Delete it to reset the db. Never commit it.
 - `web/Dockerfile` relies on `output: 'standalone'` in `next.config.mjs`; the runner stage runs `node server.js`, not `next start`.
 - compose bind-mounts `./api:/app` into the api container, so it runs host source rather than the image's copy.
+
+**practice-01**: nginx (host 3000) routes `/api/*` → `backend:8000` with the path **unchanged** (Hono mounts at `/api`), everything else → `frontend:3000` (Next 16 standalone, TypeScript). Postgres sits on `backend_net` only, and the backend doesn't use it yet. nginx `depends_on` both upstreams being healthy. The frontend healthcheck hits `app/healthz/route.ts`, which is outside `/api` so nginx doesn't steal it. `backend/.env` (from `.env.example`) feeds both backend and postgres. See `practice-01/README.md`.
 
 ## Next.js version warning (from `assignment-03/web/AGENTS.md`)
 

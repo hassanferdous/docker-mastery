@@ -45,11 +45,16 @@ services:
         build:
             context: ./frontend
             dockerfile: Dockerfile
+        # No vars needed today; optional so a fresh clone starts without it
         env_file:
-            - ./frontend/.env
-        depends_on:
-            backend:
-                condition: service_healthy
+            - path: ./frontend/.env
+              required: false
+        healthcheck:
+            test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/healthz']
+            interval: 20s
+            timeout: 10s
+            retries: 3
+            start_period: 30s
         networks:
             - frontend_net
 
@@ -60,9 +65,12 @@ services:
             - '3000:80'
         volumes:
             - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+        # nginx proxies to both upstreams; only accept traffic once both are healthy
         depends_on:
             frontend:
-                condition: service_started
+                condition: service_healthy
+            backend:
+                condition: service_healthy
         networks:
             - frontend_net
 
