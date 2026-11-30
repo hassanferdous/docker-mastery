@@ -1,7 +1,7 @@
 import {serve} from '@hono/node-server'
 import {Hono, type Context} from 'hono'
 
-import {Pool} from '../node_modules/@types/pg/index.js'
+import {Pool} from 'pg'
 
 const DATABASE_URL = process.env.DATABASE_URL || ''
 

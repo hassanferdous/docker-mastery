@@ -1,0 +1,3 @@
+# Dumps and volume archives stay local
+backups/*
+!backups/.gitkeep

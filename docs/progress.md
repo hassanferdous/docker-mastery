@@ -13,7 +13,8 @@ This file is the progress tracker. The curriculum is in [`ROADMAP.md`](../ROADMA
 | [`assignments/assignment-03`](../assignments/assignment-03/) | Assignment 03 (L03 Compose networking)         |
 | [`assignments/assignment-04`](../assignments/assignment-04/) | Assignment 04 (L04 troubleshooting), write-ups |
 | [`practice/multi-stage-build`](../practice/multi-stage-build/) | L06 hands-on (not Assignment 06). Was `practice-01/` |
-| Assignments 05–07                                            | Not in repo                                    |
+| [`assignments/assignment-05`](../assignments/assignment-05/) | Assignment 05 (L05 storage and volumes), scaffold |
+| Assignments 06–07                                            | Not in repo                                    |
 
 ## Lessons and assignments
 
@@ -23,7 +24,7 @@ This file is the progress tracker. The curriculum is in [`ROADMAP.md`](../ROADMA
 | 02 | Docker Networking Internals         | Completed     | Not confirmed                             | No folder in repo |
 | 03 | Docker Compose Networking           | Completed     | Completed (with open issues). Remediation not confirmed | Issues 4 and 6 fixed; 1, 2, 3, 5 open, see [issues](./issues.md#assignment-03) |
 | 04 | Networking Troubleshooting          | Completed     | Completed in repo; submission not confirmed | Challenges 01–05 written; challenge-05 has root cause, fix, verification. ROADMAP snapshot said final challenge unfinished |
-| 05 | Docker Storage and Volumes          | Completed     | Not confirmed                             | Not in repo |
+| 05 | Docker Storage and Volumes          | Completed     | Assigned; not reported complete           | Scaffold in repo: runnable compose/api, TODO routes, challenge write-up templates |
 | 06 | Dockerfile Instructions and Optimization | Completed | Not confirmed                            | Hands-on in `practice/multi-stage-build`; Assignment 06 not in repo |
 | 07 | Docker Compose Configuration Options | Completed    | Assigned; not reported complete           | Not in repo |
 | 08 | Docker Ignore and Build Context     | Not started   | Not started                               | Next lesson |
@@ -67,3 +68,4 @@ Counters: 19 lessons, 7 completed, 12 remaining. Assignments passed: none confir
 - Confirm/submit Assignment 04; complete and submit Assignment 07
 - Fix assignment-01 healthcheck (issue 1); assignment-03 remediation (issues 1, 2, 3, 5)
 - Decide on Assignment 02 (network diagram + write-up per ROADMAP L02)
+- 2026-11-30: assignment-05 scaffold: `compose.yml` (api bind mount + `/app/node_modules` anon volume, `postgres:17` named volume, host 8005), `compose.prod.yml` (project `assignment-05-prod`, read-only root fs, tmpfs `/tmp`, host 8006), api with `/health` only and TODO routes, `challenges/challenge-01..06` templates, `backups/` gitignored. Verified both stacks healthy, `/health` 200, prod `/app` read-only and `/tmp` writable; torn down without `-v` (uncommitted)

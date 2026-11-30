@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repo shape
 
-Docker / Compose / CI-CD learning repo following `ROADMAP.md` (19 lessons + capstone). Each folder under `assignments/` and `practice/` is fully self-contained (own `compose.yml`, own `package.json`s, own README); there is no root package or shared code. `assignments/assignment-01`, `assignments/assignment-03` and `practice/multi-stage-build` all publish host port `3000`, so only one can run at a time. `assignments/assignment-04` is write-ups only. Assignment 02 and Assignments 05–07 are not in the repo.
+Docker / Compose / CI-CD learning repo following `ROADMAP.md` (19 lessons + capstone). Each folder under `assignments/` and `practice/` is fully self-contained (own `compose.yml`, own `package.json`s, own README); there is no root package or shared code. `assignments/assignment-01`, `assignments/assignment-03` and `practice/multi-stage-build` all publish host port `3000`, so only one can run at a time. `assignments/assignment-04` is write-ups only. `assignments/assignment-05` publishes `8005` (dev) / `8006` (`compose.prod.yml`). Assignment 02 and Assignments 06–07 are not in the repo.
 
-Folder → roadmap: assignment-01/03/04 = Assignments 01/03/04; `practice/multi-stage-build` (formerly `practice-01/`) = Lesson 06 hands-on, not Assignment 06. New assignments go in `assignments/assignment-NN/`.
+Folder → roadmap: assignment-01/03/04/05 = Assignments 01/03/04/05; `practice/multi-stage-build` (formerly `practice-01/`) = Lesson 06 hands-on, not Assignment 06. New assignments go in `assignments/assignment-NN/`.
 
 `docs/progress.md` is the live progress tracker (lesson and assignment status kept separate, roadmap status words, plus a log). `ROADMAP.md` is the curriculum; don't edit its §4 tables, they're a frozen snapshot. `docs/issues.md` lists known bugs per project. Update progress/issues by hand when fixing an issue or finishing work. Don't mark an assignment `Passed` unless the user says it was reviewed.
 
