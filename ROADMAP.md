@@ -568,6 +568,9 @@ Troubleshooting runbook. 8. Capstone demonstration and retrospective.
 
 # 4. Progress report
 
+> **Live tracker:** [`docs/progress.md`](docs/progress.md). The tables
+> below are the snapshot from when this roadmap was added.
+
 Update this section whenever you finish a lesson, assignment, or
 remediation. Keep lesson completion separate from assignment completion:
 understanding the lesson does not automatically mean the practical

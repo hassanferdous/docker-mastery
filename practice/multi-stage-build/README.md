@@ -1,4 +1,6 @@
-# practice-01
+# practice/multi-stage-build
+
+Lesson 06 hands-on (multi-stage builds). Formerly `practice-01/`.
 
 Next.js frontend and Hono backend behind an nginx reverse proxy, with Postgres. Everything runs through Docker Compose.
 
@@ -31,7 +33,7 @@ The backend connects to Postgres through `pg` (`Pool`, `DATABASE_URL`). On boot 
 `.env` files are gitignored. Create the backend one from the template:
 
 ```sh
-cd practice-01
+cd practice/multi-stage-build
 cp backend/.env.example backend/.env   # then set a real POSTGRES_PASSWORD
 ```
 
@@ -121,7 +123,9 @@ nginx sets `proxy_http_version 1.1` and forwards `Upgrade`/`Connection` only whe
 
 ## Database persistence
 
-Postgres data lives in the named volume `practice-01_db_data`, mounted at `/var/lib/postgresql/data`. It survives `down`/`up` and image rebuilds.
+Postgres data lives in the named volume `multi-stage-build_db_data` (Compose prefixes volumes with the project name, which defaults to the folder name), mounted at `/var/lib/postgresql/data`. It survives `down`/`up` and image rebuilds.
+
+Data written before the folder was renamed from `practice-01/` is in the old volume `practice-01_db_data`, which this project no longer uses. Remove it with `docker volume rm practice-01_db_data` once you no longer need it.
 
 To check persistence end to end through the API:
 

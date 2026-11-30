@@ -1,6 +1,6 @@
 # Known Issues
 
-Found by reading the config files on 2026-11-24. assignment-03 run and verified 2026-11-25; assignment-01 not run. Fixed items are struck through with the date.
+Found by reading the config files on 2026-11-24. assignment-03 run and verified 2026-11-25; assignment-01 not run. Fixed items are struck through with the date. Paths are relative to `assignments/` or `practice/` (moved there in `fb10a01`).
 
 ## assignment-01
 
@@ -21,3 +21,7 @@ Found by reading the config files on 2026-11-24. assignment-03 run and verified 
 4. ~~**web/nginx `depends_on` isn't health-gated.**~~ Fixed 2026-11-25: api healthcheck (`curl -f http://localhost:8000/health`, curl added to `api/Dockerfile`); web uses `condition: service_healthy`; nginx depends on web only.
 5. **Postgres credentials hardcoded** in `compose.yml` (`postgres` / `postgres`).
 6. ~~**Port drift.**~~ Fixed 2026-11-25: api code default, `api/.env.example`, `web/lib/api.js` default and `web/.env.example` all use `8000`.
+
+## practice/multi-stage-build
+
+1. **Old Postgres volume orphaned by the rename.** The Compose project name follows the folder, so after `practice-01/` → `multi-stage-build/` the stack uses `multi-stage-build_db_data`. Pre-rename data is still in `practice-01_db_data`. Remove it with `docker volume rm practice-01_db_data` when it's no longer needed (or set `name: practice-01` in `compose.yml` to keep using it).
