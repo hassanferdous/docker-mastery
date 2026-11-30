@@ -58,7 +58,8 @@ api.get('/', (c) => {
 
 api.post('/notes', async (c) => {
 	try {
-		const body = await c.req.parseBody()
+		const body = await c.req.json<{text?: unknown}>().catch(() => null)
+		if (!body) return c.json({error: 'Invalid JSON body'}, 400)
 		const text = typeof body.text === 'string' ? body.text.trim() : ''
 		if (!text) return c.json({error: 'Note text is required'}, 400)
 		const {rows} = await db.query(
