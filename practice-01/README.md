@@ -8,12 +8,12 @@ host :3000 ─► nginx ─┬─ /api/*  ─► backend:8000  (Hono, path forwa
                     backend ─► postgres:5432 (backend_net only)
 ```
 
-| Service    | Image / build                     | Networks                   | Healthcheck                     |
-| ---------- | --------------------------------- | -------------------------- | ------------------------------- |
-| `nginx`    | `nginx:stable`                    | `frontend_net`             | none (waits on both upstreams)  |
-| `frontend` | `./frontend` (Next 16, `runner`)  | `frontend_net`             | `GET /healthz`                  |
-| `backend`  | `./backend` (`production` target) | `frontend_net`, `backend_net` | `GET /api/health`            |
-| `postgres` | `postgres:17`                     | `backend_net`              | `pg_isready`                    |
+| Service    | Image / build                     | Networks                      | Healthcheck                    |
+| ---------- | --------------------------------- | ----------------------------- | ------------------------------ |
+| `nginx`    | `nginx:stable`                    | `frontend_net`                | none (waits on both upstreams) |
+| `frontend` | `./frontend` (Next 16, `runner`)  | `frontend_net`                | `GET /healthz`                 |
+| `backend`  | `./backend` (`production` target) | `frontend_net`, `backend_net` | `GET /api/health`              |
+| `postgres` | `postgres:17`                     | `backend_net`                 | `pg_isready`                   |
 
 Startup order: `postgres` (healthy) → `backend`, while `frontend` starts in parallel. `nginx` starts only once **both** `frontend` and `backend` are healthy.
 
@@ -33,12 +33,12 @@ cd practice-01
 cp backend/.env.example backend/.env   # then set a real POSTGRES_PASSWORD
 ```
 
-| Variable            | Used by           | Notes                                                       |
-| ------------------- | ----------------- | ----------------------------------------------------------- |
-| `PORT`              | backend           | Keep `8000`. nginx and the backend healthcheck hardcode it. |
-| `POSTGRES_DB`       | postgres          | Applied on first start only (empty volume)                  |
-| `POSTGRES_USER`     | postgres          | Same                                                        |
-| `POSTGRES_PASSWORD` | postgres          | Same                                                        |
+| Variable            | Used by  | Notes                                                       |
+| ------------------- | -------- | ----------------------------------------------------------- |
+| `PORT`              | backend  | Keep `8000`. nginx and the backend healthcheck hardcode it. |
+| `POSTGRES_DB`       | postgres | Applied on first start only (empty volume)                  |
+| `POSTGRES_USER`     | postgres | Same                                                        |
+| `POSTGRES_PASSWORD` | postgres | Same                                                        |
 
 `backend/.env` is loaded into both `backend` and `postgres`. The frontend needs no variables. `frontend/.env` is optional and loaded only if it exists.
 
@@ -120,12 +120,12 @@ docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 ## Cleanup
 
-| Command                                  | Containers | Networks | `db_data` volume | Images |
-| ---------------------------------------- | :--------: | :------: | :--------------: | :----: |
-| `docker compose stop`                    | stopped    | kept     | kept             | kept   |
-| `docker compose down`                    | removed    | removed  | kept             | kept   |
-| `docker compose down -v`                 | removed    | removed  | **deleted**      | kept   |
-| `docker compose down -v --rmi local`     | removed    | removed  | **deleted**      | built images removed |
+| Command                              | Containers | Networks | `db_data` volume |        Images        |
+| ------------------------------------ | :--------: | :------: | :--------------: | :------------------: |
+| `docker compose stop`                |  stopped   |   kept   |       kept       |         kept         |
+| `docker compose down`                |  removed   | removed  |       kept       |         kept         |
+| `docker compose down -v`             |  removed   | removed  |   **deleted**    |         kept         |
+| `docker compose down -v --rmi local` |  removed   | removed  |   **deleted**    | built images removed |
 
 Reclaim build cache (affects all projects on the machine):
 
@@ -137,3 +137,7 @@ docker builder prune
 
 - `backend/`: `npm ci && npm run dev` (tsx watch, listens on `PORT` or 8000)
 - `frontend/`: `npm ci && npm run dev` (http://localhost:3000; `/api` is not proxied in this mode)
+
+### Why I choose Honojs over Expressjs?
+
+Honojs is a lightweight, fast, and easy-to-use web framework for building APIs and web applications. It is also a great choice for building serverless applications and for deploying to edge platforms. In this assignment, Honojs is used to build the backend API for the application. It is a good choice for this assignment because it is a lightweight, fast, and easy-to-use web framework for building APIs and web applications.
