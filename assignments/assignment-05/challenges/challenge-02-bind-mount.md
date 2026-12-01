@@ -13,7 +13,7 @@
 
 ```sh
 # Mounts on the api container
-docker inspect assignment-05-api-1 --format '{{range .Mounts}}{{println .Type .Source .Destination}}{{end}}'
+docker inspect assignment-05-api-1 --format '{{json .Mounts}}'
 
 # Before the change
 curl localhost:8005/version
@@ -31,19 +31,66 @@ curl localhost:8005/version
 ### Mount list
 
 ```sh
-# paste output
+docker inspect assignment-05-api-1 --format '{{json .Mounts}}'
+[
+     {
+          "Type":"bind",
+          "Source":"/Users/user/Desktop/docker-mastery/assignments/assignment-05/api","Destination":"/app","Mode":"rw","RW":true,"Propagation":"rprivate"
+     },
+     {
+          "Type":"volume","Name":"d10e6548f3a1e1559674de68c8ca74be689595b1aa8b54d3b30cee96155313b9","Source":"/var/lib/docker/volumes/d10e6548f3a1e1559674de68c8ca74be689595b1aa8b54d3b30cee96155313b9/_data","Destination":"/app/node_modules",
+          "Driver":"local",
+          "Mode":"z",
+          "RW":true,
+          "Propagation":""
+     }
+]
 ```
 
-### Response before / after the edit
+### Response before edit
 
-```sh
-# paste output
+```bash
+curl -i http://localhost:8005/version
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 19
+ETag: W/"13-mhub0MY7LCOQRiyLOAkHtszeFHI"
+Date: Tue, 01 Dec 2026 09:45:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"version":"1.0.0"}%
 ```
 
-### (Optional) Failure without the node_modules volume
+### Response after edit
+
+```bash
+curl -i http://localhost:8005/version
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 19
+ETag: W/"13-mhub0MY7LCOQRiyLOAkHtszeFHI"
+Date: Tue, 01 Dec 2026 09:45:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"version":"1.0.1"}%
+```
 
 ```sh
-# paste the "Cannot find module" error
+docker compose logs --tail=10 api
+api-1  | Restarting 'index.js'
+api-1  | API listening on port 8000
+api-1  | Change detected in '/app/index.js'
+api-1  | Restarting 'index.js'
+api-1  | API listening on port 8000
+api-1  |
+api-1  | > assignment-05@1.0.0 dev
+api-1  | > nodemon index.js
+api-1  |
+api-1  | sh: nodemon: not found
 ```
 
 ## Explanation
