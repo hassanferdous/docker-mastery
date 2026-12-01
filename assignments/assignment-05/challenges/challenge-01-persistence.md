@@ -31,21 +31,41 @@ docker compose exec postgres psql -U app -d appdb -c "SELECT * FROM notes;"
 ### Records before removal
 
 ```sh
-# paste output
+docker compose exec postgres psql -U app -d appdb -c "Select * from notes";
+ id |  text  |         created_at
+----+--------+----------------------------
+  1 | text-1 | 2026-12-01 09:12:27.447452
+  2 | text-2 | 2026-12-01 09:12:36.202593
+  3 | text-2 | 2026-12-01 09:12:55.083472
+  4 | text-3 | 2026-12-01 09:12:55.083472
+  5 | text-4 | 2026-12-01 09:12:55.083472
+(5 rows)
+
 ```
 
 ### Container removed
 
 ```sh
-# paste `docker compose ps -a` output showing postgres gone
+docker ps
+CONTAINER ID   IMAGE               COMMAND                  CREATED         STATUS                     PORTS                                         NAMES
+1d5baaecbc5e   assignment-05-api   "docker-entrypoint.s…"   8 minutes ago   Up 8 minutes (unhealthy)   0.0.0.0:8005->8000/tcp, [::]:8005->8000/tcp   assignment-05-api-1
 ```
 
 ### Records after recreate
 
 ```sh
-# paste output
+docker compose exec postgres psql -U app -d appdb -c "Select * from notes";
+ id |  text  |         created_at
+----+--------+----------------------------
+  1 | text-1 | 2026-12-01 09:12:27.447452
+  2 | text-2 | 2026-12-01 09:12:36.202593
+  3 | text-2 | 2026-12-01 09:12:55.083472
+  4 | text-3 | 2026-12-01 09:12:55.083472
+  5 | text-4 | 2026-12-01 09:12:55.083472
+(5 rows)
+
 ```
 
 ## Explanation
 
-<!-- Why did the records survive? Which layer did the data live in? -->
+Since there is a named volume mounted to the postgres container's data directory, the data is stored in the volume and survives the container recreation.
