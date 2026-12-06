@@ -95,5 +95,4 @@ api-1  | sh: nodemon: not found
 
 ## Explanation
 
-<!-- What does the bind mount hide? Why does the anonymous volume at /app/node_modules win over it?
-     Why is this a dev-only pattern? -->
+We have used bind mount to mount the local ./api directory into the container at /app. This allows us to make changes to the code on the host and see them reflected in the running container without rebuilding the image. But the other bind mount for /app/node_modules prevent the dependencies from being installed in the container, which causes the container to crash when we try to run nodemon and it prevents the container node_moduels from being hidden by the host node_modules.

@@ -22,25 +22,25 @@ docker compose -f compose.prod.yml down
 
 ## Review
 
-| Question | Answer |
-| --- | --- |
-| Which services need persistent storage? | |
-| Which services should use bind mounts? | |
-| Which services can use temporary storage? | |
-| Which files should be mounted read-only? | |
-| How will database backups be generated? | |
-| How will backups be restored? | |
+| Question                                  | Answer                                                                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which services need persistent storage?   | PostgreSQL                                                                                                                                                                                    |
+| Which services should use bind mounts?    | The api service needs bind mounts in dev environement because it allows use to make changes in the source code and see the changes reflected immediately without having to rebuild the image. |
+| Which services can use temporary storage? | None. However, for dev environment, api service can use temporary file system, as the development data does not needs to be persisted.                                                        |
+| Which files should be mounted read-only?  | Postgres data dir, log files.                                                                                                                                                                 |
+| How will database backups be generated?   | we can use the pg_dump command to generate backups of the database                                                                                                                            |
+| How will backups be restored?             | use the psql command to restore the database from the backup file.                                                                                                                            |
 
 ## Dev vs prod differences
 
-| Concern | `compose.yml` (dev) | `compose.prod.yml` (prod) |
-| --- | --- | --- |
-| API source | | |
-| `node_modules` | | |
-| Root filesystem | | |
-| Temp files | | |
-| DB data | | |
-| Restart policy | | |
+| Concern         | `compose.yml` (dev) | `compose.prod.yml` (prod) |
+| --------------- | ------------------- | ------------------------- | --- |
+| API source      | volume mount        | copy image                |     |
+| `node_modules`  | volume mount        | copy image                |     |
+| Root filesystem | read-write          | read-only                 |     |
+| Temp files      | bind mounts         | tmpfs                     |     |
+| DB data         | volume mount        | volume mount              |     |
+| Restart policy  | unless-stopped      | unless-stopped            |     |
 
 ## Gaps still open for real production
 
