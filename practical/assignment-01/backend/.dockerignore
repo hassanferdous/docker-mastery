@@ -1,0 +1,19 @@
+# Only package*.json, tsconfig.json and src/ are needed; everything else stays out.
+node_modules/
+dist/
+coverage/
+*.log
+
+# Credentials never enter the build context
+.env
+.env.*
+!.env.example
+
+.git/
+.gitignore
+Dockerfile*
+.dockerignore
+*.md
+.vscode/
+.idea/
+.DS_Store

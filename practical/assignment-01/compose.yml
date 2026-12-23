@@ -1,0 +1,110 @@
+name: 'assignment_01'
+# Services
+services:
+  nginx:
+    image: nginx:1.30
+    restart: unless-stopped
+    ports:
+      - 3000:80
+    depends_on:
+      backend: 
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+    networks:
+      - client
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+  # 
+  web:
+    build: 
+      context: ./web
+    expose:
+      - 3000
+    depends_on:
+      - backend
+    networks:
+      - client
+    healthcheck:
+      # node:slim has no wget/curl; use Node's built-in fetch
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    
+  # Backend
+  backend:
+    build: 
+      context: ./backend
+    restart: unless-stopped
+    expose:
+      - 8000
+    environment:
+      - PORT=${PORT}
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - CACHE_TTL_SECONDS=${CACHE_TTL_SECONDS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - backend
+      - client
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  
+  # Database
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    expose:
+      - 5432
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    networks:
+      - backend
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U $$POSTGRES_USER -d $$POSTGRES_DB -c 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    expose:
+      - 6379
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+
+# Networks
+networks:
+  client:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true
+# Volumes
+volumes:
+  pg_data:
