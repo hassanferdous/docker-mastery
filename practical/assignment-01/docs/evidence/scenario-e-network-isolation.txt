@@ -1,0 +1,52 @@
+$ for n in assignment_01_client assignment_01_backend; do echo "$n (internal=$(docker network inspect -f '{{.Internal}}' $n)):"; docker network inspect -f '{{range .Containers}}  {{.Name}} {{.IPv4Address}}{{"
+"}}{{end}}' $n; done
+assignment_01_client (internal=false):
+  assignment_01-web-1 172.18.0.2/16
+  assignment_01-backend-1 172.18.0.3/16
+  assignment_01-nginx-1 172.18.0.4/16
+
+assignment_01_backend (internal=true):
+  assignment_01-postgres-1 172.21.0.2/16
+  assignment_01-redis-1 172.21.0.3/16
+  assignment_01-backend-1 172.21.0.4/16
+
+
+## Nginx -> API (allowed)
+$ docker compose exec -T nginx curl -s http://backend:8000/health
+{"status":"ok","postgres":"up","redis":"up","uptime":95}
+$ docker compose exec -T nginx curl -s -o /dev/null -w '%{http_code}
+' http://web:3000/healthz
+200
+
+## API -> PostgreSQL / Redis (allowed)
+$ docker compose exec -T backend node -e 'const s=require("net").connect(+process.argv[2],process.argv[1]);s.setTimeout(3000);s.on("connect",()=>{console.log("OPEN",process.argv[1]+":"+process.argv[2]);process.exit(0)});s.on("timeout",()=>{console.log("TIMEOUT");process.exit(1)});s.on("error",e=>{console.log("FAIL",e.code);process.exit(1)})' postgres 5432
+OPEN postgres:5432
+
+$ docker compose exec -T backend node -e 'const s=require("net").connect(+process.argv[2],process.argv[1]);s.setTimeout(3000);s.on("connect",()=>{console.log("OPEN",process.argv[1]+":"+process.argv[2]);process.exit(0)});s.on("timeout",()=>{console.log("TIMEOUT");process.exit(1)});s.on("error",e=>{console.log("FAIL",e.code);process.exit(1)})' redis 6379
+OPEN redis:6379
+
+$ docker compose exec -T postgres pg_isready -h postgres -U app
+postgres:5432 - accepting connections
+
+## Nginx -> PostgreSQL / Redis (must fail)
+$ docker compose exec -T nginx getent hosts postgres || echo 'DNS: postgres not resolvable from nginx'
+DNS: postgres not resolvable from nginx
+
+$ docker compose exec -T nginx getent hosts redis || echo 'DNS: redis not resolvable from nginx'
+DNS: redis not resolvable from nginx
+
+$ docker compose exec -T nginx curl -s --connect-timeout 3 telnet://172.21.0.2:5432 </dev/null; echo "exit=$? (postgres by IP 172.21.0.2)"
+exit=28 (postgres by IP 172.21.0.2)
+
+$ docker compose exec -T nginx curl -s --connect-timeout 3 telnet://172.21.0.3:6379 </dev/null; echo "exit=$? (redis by IP 172.21.0.3)"
+exit=28 (redis by IP 172.21.0.3)
+
+## Web -> PostgreSQL (must fail: web is frontend-only)
+$ docker compose exec -T web node -e 'const s=require("net").connect(+process.argv[2],process.argv[1]);s.setTimeout(3000);s.on("connect",()=>{console.log("OPEN",process.argv[1]+":"+process.argv[2]);process.exit(0)});s.on("timeout",()=>{console.log("TIMEOUT");process.exit(1)});s.on("error",e=>{console.log("FAIL",e.code);process.exit(1)})' postgres 5432
+FAIL ENOTFOUND
+
+## Internal network has no egress
+$ docker compose exec -T redis sh -c 'wget -q -T 3 -O /dev/null http://example.com && echo egress OK || echo no egress from backend network'
+wget: bad address 'example.com'
+no egress from backend network
+

@@ -1,0 +1,54 @@
+$ docker image ls --format 'table {{.Repository}}	{{.Tag}}	{{.Size}}' | grep -E 'REPOSITORY|assignment_01|node|nginx|postgres|redis'
+REPOSITORY              TAG         SIZE
+assignment_01-web       latest      337MB
+assignment_01-backend   latest      284MB
+postgres                17          691MB
+nginx                   1.30        258MB
+postgres                17-alpine   430MB
+redis                   8-alpine    181MB
+redis                   7-alpine    58.8MB
+
+$ docker compose exec -T backend ls /app; docker compose exec -T backend ls /app/node_modules | wc -l; docker compose exec -T backend sh -c 'ls /app/node_modules | grep -E "^(typescript|tsx|@types)$" || echo no dev deps in runtime image'
+dist
+node_modules
+package.json
+      81
+no dev deps in runtime image
+
+$ docker compose exec -T web ls -a /app
+.
+..
+.next
+node_modules
+package.json
+public
+server.js
+
+$ docker history --format 'table {{.Size}}	{{.CreatedBy}}' assignment_01-backend | cut -c1-110 | head -12
+SIZE      CREATED BY
+0B        CMD ["node" "dist/index.js"]
+0B        EXPOSE 8000/tcp
+0B        USER node
+12.3kB    COPY package.json ./ # buildkit
+32.8kB    COPY --chown=node:node /app/dist ./dist # bu…
+22.8MB    COPY --chown=node:node /app/node_modules ./n…
+8.19kB    WORKDIR /app
+0B        ENV PORT=8000
+0B        ENV NODE_ENV=production
+0B        CMD ["node"]
+0B        ENTRYPOINT ["docker-entrypoint.sh"]
+
+$ docker history --format 'table {{.Size}}	{{.CreatedBy}}' assignment_01-web | cut -c1-110 | head -12
+SIZE      CREATED BY
+0B        CMD ["node" "server.js"]
+0B        EXPOSE 3000/tcp
+0B        USER node
+848kB     COPY --chown=node:node /app/.next/static ./.…
+56.6MB    COPY --chown=node:node /app/.next/standalone…
+12.3kB    RUN /bin/sh -c chown node:node .next # build…
+12.3kB    RUN /bin/sh -c mkdir .next # buildkit
+32.8kB    COPY --chown=node:node /app/public ./public …
+0B        ENV HOSTNAME=0.0.0.0
+0B        ENV PORT=3000
+0B        ENV NODE_ENV=production
+

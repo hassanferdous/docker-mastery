@@ -1,0 +1,9 @@
+# Real credentials live in .env (template: .env.example). Never commit it.
+.env
+.env.*
+!.env.example
+
+node_modules/
+.next/
+dist/
+.DS_Store

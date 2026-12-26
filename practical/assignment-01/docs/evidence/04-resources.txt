@@ -1,0 +1,15 @@
+$ docker stats --no-stream --format 'table {{.Name}}	{{.CPUPerc}}	{{.MemUsage}}	{{.PIDs}}' $(docker compose ps -q)
+NAME                       CPU %     MEM USAGE / LIMIT   PIDS
+assignment_01-backend-1    0.00%     47.87MiB / 256MiB   12
+assignment_01-nginx-1      0.00%     9.453MiB / 128MiB   11
+assignment_01-postgres-1   0.03%     20.49MiB / 512MiB   7
+assignment_01-redis-1      0.78%     9.77MiB / 128MiB    6
+assignment_01-web-1        0.00%     49.89MiB / 512MiB   12
+
+$ docker inspect --format '{{.Name}} NanoCpus={{.HostConfig.NanoCpus}} Memory={{.HostConfig.Memory}} PidsLimit={{.HostConfig.PidsLimit}}' $(docker compose ps -q)
+/assignment_01-backend-1 NanoCpus=1000000000 Memory=268435456 PidsLimit=200
+/assignment_01-nginx-1 NanoCpus=500000000 Memory=134217728 PidsLimit=100
+/assignment_01-postgres-1 NanoCpus=1000000000 Memory=536870912 PidsLimit=200
+/assignment_01-redis-1 NanoCpus=500000000 Memory=134217728 PidsLimit=100
+/assignment_01-web-1 NanoCpus=1000000000 Memory=536870912 PidsLimit=200
+

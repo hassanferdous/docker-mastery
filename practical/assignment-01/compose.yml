@@ -1,59 +1,119 @@
+# Production-like stack: nginx -> (Next.js | Express) -> (PostgreSQL | Redis).
+# Values come from ./.env (copy .env.example). See README.md for the reasoning.
 name: 'assignment_01'
-# Services
+
+# ---------------------------------------------------------------------------
+# Shared fragments (YAML anchors). Change a policy once, every service gets it.
+# ---------------------------------------------------------------------------
+
+# Bounded json-file logs: max 3 x 10 MB per container, then the oldest rotates out.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    tag: "{{.Name}}"
+
+# Baseline for every service: restart on crash, rotate logs, block setuid escalation.
+x-base: &base
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+
 services:
+  # ---------------------------------------------------------------------------
+  # Reverse proxy: the only service published on the host.
+  # ---------------------------------------------------------------------------
   nginx:
+    <<: *base
     image: nginx:1.30
-    restart: unless-stopped
     ports:
-      - 3000:80
+      - "3000:80"
     depends_on:
-      backend: 
+      backend:
         condition: service_healthy
       web:
         condition: service_healthy
     networks:
       - client
-    healthcheck:
-      test: ["CMD", "curl", "-i", "http://127.0.0.1/health"]
-      interval: 1m30s
-      timeout: 30s
-      retries: 5
-      start_period: 30s
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx   # proxy/client body temp dirs
+      - /run               # nginx.pid
+      - /tmp
+    # Master process starts as root, chowns its temp dirs, binds :80, then
+    # drops workers to the `nginx` user. Only those capabilities are kept.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+          pids: 100
 
-  # 
+  # ---------------------------------------------------------------------------
+  # Frontend: Next.js standalone server (non-root `node` user from the image).
+  # ---------------------------------------------------------------------------
   web:
-    build: 
+    <<: *base
+    build:
       context: ./web
+    init: true
     expose:
-      - 3000
-    depends_on:
-      - backend
+      - "3000"
     networks:
       - client
+    read_only: true
+    tmpfs:
+      - /app/.next/cache:uid=1000,gid=1000,mode=0755   # ISR / image-optimizer cache
+      - /tmp
+    cap_drop:
+      - ALL
     healthcheck:
-      # node:slim has no wget/curl; use Node's built-in fetch
+      # node:alpine has no curl; use Node's built-in fetch.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 20s
-    
-  # Backend
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+          pids: 200
+
+  # ---------------------------------------------------------------------------
+  # API: Express on both networks (reachable by nginx, reaches db + cache).
+  # ---------------------------------------------------------------------------
   backend:
-    build: 
+    <<: *base
+    build:
       context: ./backend
-    cap_drop:
-      - ALL
-    restart: unless-stopped
+    init: true
+    stop_grace_period: 10s
     expose:
-      - 8000
+      - "8000"
     environment:
-      - PORT=${PORT}
-      - DATABASE_URL=${DATABASE_URL}
-      - REDIS_URL=${REDIS_URL}
-      - CACHE_TTL_SECONDS=${CACHE_TTL_SECONDS}
+      PORT: ${PORT:-8000}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env}
+      REDIS_URL: ${REDIS_URL:?REDIS_URL must be set in .env}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-30}
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,56 +122,114 @@ services:
     networks:
       - backend
       - client
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
     healthcheck:
+      # /health returns 503 unless both Postgres and Redis answer.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 20s
-  
-  # Database
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+          pids: 200
+
+  # ---------------------------------------------------------------------------
+  # Database: persistent named volume, internal network only.
+  # ---------------------------------------------------------------------------
   postgres:
+    <<: *base
     image: postgres:17
-    restart: unless-stopped
+    # Run directly as the image's postgres user (uid 999) instead of starting as
+    # root and stepping down with gosu: no capabilities needed at all.
+    user: postgres
+    stop_grace_period: 30s   # let Postgres finish a clean shutdown checkpoint
     expose:
-      - 5432
+      - "5432"
     environment:
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     networks:
       - backend
     volumes:
       - pg_data:/var/lib/postgresql/data
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql:uid=999,gid=999,mode=0775   # unix socket + lock file
+      - /tmp
+    shm_size: 128m
+    cap_drop:
+      - ALL
     healthcheck:
-      test: ["CMD-SHELL", "psql -U $$POSTGRES_USER -d $$POSTGRES_DB -c 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+          pids: 200
 
-  # Redis Cache 
+  # ---------------------------------------------------------------------------
+  # Cache: ephemeral by design (see README "Persistent storage strategy").
+  # ---------------------------------------------------------------------------
   redis:
+    <<: *base
     image: redis:7-alpine
-    restart: unless-stopped
+    user: redis   # uid 999; skips the entrypoint's root chown + su-exec step
+    command:
+      - redis-server
+      - --save
+      - ""            # no RDB snapshots
+      - --appendonly
+      - "no"          # no AOF
+      - --maxmemory
+      - 100mb
+      - --maxmemory-policy
+      - allkeys-lru   # evict instead of erroring when full
     expose:
-      - 6379
+      - "6379"
     networks:
       - backend
+    read_only: true
+    tmpfs:
+      # Replaces the image's VOLUME /data, so no stray anonymous volume is created.
+      - /data:uid=999,gid=1000,mode=0750
+    cap_drop:
+      - ALL
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 3
       start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+          pids: 100
 
-
-# Networks
 networks:
+  # Edge network: nginx <-> web <-> backend.
   client:
     driver: bridge
+  # Data network: backend <-> postgres/redis. `internal` = no route to the
+  # outside world and nothing on it can be published.
   backend:
     driver: bridge
     internal: true
-# Volumes
+
 volumes:
   pg_data:

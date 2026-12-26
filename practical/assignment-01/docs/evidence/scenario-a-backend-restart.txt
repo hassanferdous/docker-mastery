@@ -1,0 +1,50 @@
+## Before
+$ ids
+NAMES                      STATUS
+assignment_01-nginx-1      Up About a minute (healthy)
+assignment_01-backend-1    Up About a minute (healthy)
+assignment_01-postgres-1   Up About a minute (healthy)
+assignment_01-redis-1      Up About a minute (healthy)
+assignment_01-web-1        Up About a minute (healthy)
+
+## Keep hitting the site through nginx while the backend restarts
+$ time docker compose restart backend
+ Container assignment_01-backend-1  Restarting
+ Container assignment_01-backend-1  Started
+  0.07s user 0.03s system 28% cpu 0.322 total
+
+$ cat /tmp/probe.txt
+10:42:20 web=200 api=200
+10:42:21 web=200 api=200
+10:42:22 web=200 api=200
+10:42:23 web=200 api=200
+10:42:24 web=200 api=200
+10:42:26 web=200 api=200
+10:42:27 web=200 api=200
+10:42:28 web=200 api=200
+10:42:29 web=200 api=200
+10:42:30 web=200 api=200
+10:42:31 web=200 api=200
+10:42:32 web=200 api=200
+
+$ docker compose logs --no-color --since 30s backend
+backend-1  | [shutdown] SIGTERM received
+backend-1  | [shutdown] done
+backend-1  | [boot] postgres ready
+backend-1  | [redis] ready
+backend-1  | [boot] redis ready
+backend-1  | [boot] api listening on :8000
+
+## After
+$ ids
+NAMES                      STATUS
+assignment_01-nginx-1      Up 2 minutes (healthy)
+assignment_01-backend-1    Up 26 seconds (healthy)
+assignment_01-postgres-1   Up 2 minutes (healthy)
+assignment_01-redis-1      Up 2 minutes (healthy)
+assignment_01-web-1        Up 2 minutes (healthy)
+
+$ curl -s http://localhost:3000/api/health
+{"status":"ok","postgres":"up","redis":"up","uptime":26}
+$ curl -s http://localhost:3000/api/notes | head -c 200
+[{"id":3,"content":"routing test","created_at":"2026-12-26T04:41:49.522Z"},{"id":2,"content":"seeded before hardening","created_at":"2026-12-26T04:40:11.715Z"},{"id":1,"content":"via nginx","created_a

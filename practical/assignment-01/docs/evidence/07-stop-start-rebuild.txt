@@ -1,0 +1,58 @@
+## Blanket rebuild with no source changes: which containers get recreated?
+$ docker compose up -d --build 2>&1 | grep -E 'Container .* (Recreate|Running)$'
+ Container assignment_01-postgres-1  Running
+ Container assignment_01-redis-1  Running
+ Container assignment_01-web-1  Recreate
+ Container assignment_01-backend-1  Recreate
+ Container assignment_01-nginx-1  Running
+
+## Graceful stop: SIGTERM, then the exit codes
+$ time docker compose stop
+ Container assignment_01-nginx-1  Stopping
+ Container assignment_01-nginx-1  Stopped
+ Container assignment_01-backend-1  Stopping
+ Container assignment_01-web-1  Stopping
+ Container assignment_01-web-1  Stopped
+ Container assignment_01-backend-1  Stopped
+ Container assignment_01-redis-1  Stopping
+ Container assignment_01-postgres-1  Stopping
+ Container assignment_01-postgres-1  Stopped
+ Container assignment_01-redis-1  Stopped
+  0.06s user 0.03s system 14% cpu 0.634 total
+
+$ docker compose ps -a --format 'table {{.Service}}	{{.Status}}'
+SERVICE    STATUS
+backend    Exited (0) Less than a second ago
+nginx      Exited (0) Less than a second ago
+postgres   Exited (0) Less than a second ago
+redis      Exited (0) Less than a second ago
+web        Exited (143) Less than a second ago
+
+$ docker compose logs --no-color --tail 3 backend; docker compose logs --no-color --tail 4 postgres
+backend-1  | [boot] api listening on :8000
+backend-1  | [shutdown] SIGTERM received
+backend-1  | [shutdown] done
+postgres-1  | 2026-12-26 04:48:27.215 UTC [14] LOG:  shutting down
+postgres-1  | 2026-12-26 04:48:27.215 UTC [14] LOG:  checkpoint starting: shutdown immediate
+postgres-1  | 2026-12-26 04:48:27.218 UTC [14] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.004 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/19B6B08, redo lsn=0/19B6B08
+postgres-1  | 2026-12-26 04:48:27.220 UTC [1] LOG:  database system is shut down
+
+## Start again
+$ docker compose up -d 2>&1 | tail -6
+ Container assignment_01-web-1  Waiting
+ Container assignment_01-backend-1  Waiting
+ Container assignment_01-web-1  Healthy
+ Container assignment_01-backend-1  Healthy
+ Container assignment_01-nginx-1  Starting
+ Container assignment_01-nginx-1  Started
+
+$ docker compose ps --format 'table {{.Service}}	{{.Status}}'
+SERVICE    STATUS
+backend    Up 40 seconds (healthy)
+nginx      Up 35 seconds (healthy)
+postgres   Up 46 seconds (healthy)
+redis      Up 46 seconds (healthy)
+web        Up 46 seconds (healthy)
+
+$ curl -s localhost:3000/api/notes | head -c 90
+[{"id":4,"content":"written before postgres recreation","created_at":"2026-12-26T04:42:57.

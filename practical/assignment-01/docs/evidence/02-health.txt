@@ -1,0 +1,10 @@
+$ for c in $(docker compose ps -q); do docker inspect --format '{{.Name}}  {{.State.Health.Status}}  failing_streak={{.State.Health.FailingStreak}}' $c; done
+/assignment_01-backend-1  healthy  failing_streak=0
+/assignment_01-nginx-1  healthy  failing_streak=0
+/assignment_01-postgres-1  healthy  failing_streak=0
+/assignment_01-redis-1  healthy  failing_streak=0
+/assignment_01-web-1  healthy  failing_streak=0
+
+$ docker inspect --format '{{json .State.Health.Log}}' $(docker compose ps -q backend) | python3 -c 'import json,sys; l=json.load(sys.stdin)[-1]; print(l["ExitCode"], l["Start"])'
+0 2026-12-26T04:41:33.534287511Z
+
