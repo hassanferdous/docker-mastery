@@ -1,4 +1,6 @@
-# Assignment 01: Express + PostgreSQL behind nginx
+# tasks/01: Express + PostgreSQL behind nginx
+
+Roadmap Assignment 01 (Lesson 01). Formerly `assignments/assignment-01/`.
 
 ```sh
 docker compose up --build
@@ -36,4 +38,4 @@ The server logs whether it can reach Postgres on startup (`SELECT NOW()`); it do
 
 backend waits for db's `pg_isready` healthcheck; frontend waits for backend (start order only).
 
-Known issues: [docs/issues.md](../docs/issues.md#assignment-01)
+Known issues: [docs/issues.md](../../docs/issues.md#tasks01)

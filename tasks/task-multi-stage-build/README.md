@@ -1,6 +1,6 @@
-# practice/multi-stage-build
+# tasks/task-multi-stage-build
 
-Lesson 06 hands-on (multi-stage builds). Formerly `practice-01/`.
+Lesson 06 hands-on (multi-stage builds). Formerly `practice/multi-stage-build/`, originally `practice-01/`.
 
 Next.js frontend and Hono backend behind an nginx reverse proxy, with Postgres. Everything runs through Docker Compose.
 
@@ -26,14 +26,14 @@ The backend connects to Postgres through `pg` (`Pool`, `DATABASE_URL`). On boot 
 ## Prerequisites
 
 - Docker Engine with Compose v2.24+ (needed for `env_file` `required: false`)
-- Host port `3000` free. assignment-01 and assignment-03 also use it, so stop them first.
+- Host port `3000` free. `tasks/01`, `tasks/02` and `practical/assignment-01` also use it, so stop them first.
 
 ## Fresh clone setup
 
 `.env` files are gitignored. Create the backend one from the template:
 
 ```sh
-cd practice/multi-stage-build
+cd tasks/task-multi-stage-build
 cp backend/.env.example backend/.env   # then set a real POSTGRES_PASSWORD
 ```
 
@@ -123,9 +123,7 @@ nginx sets `proxy_http_version 1.1` and forwards `Upgrade`/`Connection` only whe
 
 ## Database persistence
 
-Postgres data lives in the named volume `multi-stage-build_db_data` (Compose prefixes volumes with the project name, which defaults to the folder name), mounted at `/var/lib/postgresql/data`. It survives `down`/`up` and image rebuilds.
-
-Data written before the folder was renamed from `practice-01/` is in the old volume `practice-01_db_data`, which this project no longer uses. Remove it with `docker volume rm practice-01_db_data` once you no longer need it.
+Postgres data lives in the named volume `task-multi-stage-build_db_data` (Compose prefixes volumes with the project name, which defaults to the folder name), mounted at `/var/lib/postgresql/data`. It survives `down`/`up` and image rebuilds.
 
 To check persistence end to end through the API:
 

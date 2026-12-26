@@ -1,4 +1,6 @@
-# Assignment 03: Next.js + Express + PostgreSQL + Redis
+# tasks/02: Next.js + Express + PostgreSQL + Redis
+
+Roadmap Assignment 03 (Lesson 03). Formerly `assignments/assignment-03/`.
 
 ```sh
 docker compose up --build
@@ -64,4 +66,4 @@ Copy `api/.env.example` → `api/.env` and `web/.env.example` → `web/.env.loca
 - api: `npm run dev` (watch + loads `.env`), `npm start`
 - web: `npm run dev`, `npm run build`, `npm start`
 
-Known issues: [docs/issues.md](../docs/issues.md#assignment-03)
+Known issues: [docs/issues.md](../../docs/issues.md#tasks02)

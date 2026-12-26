@@ -1,4 +1,6 @@
-# Assignment 05 — Docker storage and persistence
+# tasks/04: Docker storage and persistence
+
+Roadmap Assignment 05. Formerly `assignments/assignment-05/`. The Compose project names below are pinned with `name:`, so they still say `assignment-05`.
 
 Lesson 05 (Docker Storage and Volumes). Express + Postgres stack used to demonstrate named volumes, bind mounts, tmpfs, inspection, and backup/restore.
 

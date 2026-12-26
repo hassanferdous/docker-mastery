@@ -14,7 +14,7 @@
 ## Part A — Logical backup (`pg_dump`)
 
 ```sh
-# Backup (run from assignments/assignment-05)
+# Backup (run from tasks/04)
 docker compose exec -T postgres pg_dump -U app -d appdb > backups/appdb-backup.sql
 
 # Restore target
