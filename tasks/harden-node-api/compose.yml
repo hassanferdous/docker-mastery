@@ -1,0 +1,94 @@
+services:
+  api:
+    build:
+      context: .
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        tag: "{{.Name}}"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    networks:
+      - backend
+      - client
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 384M
+          pids: 150
+
+  # Database
+  postgres:
+    image: postgres:17-alpine
+    user: 70:70
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        tag: "{{.Name}}"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    expose:
+      - 5432
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:?Postgres user is not defined.}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Postgres password is required.}
+      - POSTGRES_DB=${POSTGRES_DB:?Postgres user is not defined.}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    tmpfs:
+      - /var/run/postgresql:uid=70,gid=70,mode=0775   # unix socket + lock file
+      - /tmp
+    networks:
+      - backend
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: "512M"
+          pids: 200
+    
+networks:
+  backend:
+    driver: bridge
+  client:
+    driver: bridge
+volumes:
+  pg_data:
