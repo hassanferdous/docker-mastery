@@ -40,7 +40,6 @@ services:
   # Database
   postgres:
     image: postgres:17-alpine
-    user: 70:70
     logging:
       driver: json-file
       options:
